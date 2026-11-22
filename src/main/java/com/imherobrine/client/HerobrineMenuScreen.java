@@ -7,11 +7,6 @@ import com.imherobrine.common.HerobrineStructureType;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.Minecraft;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
 
 import java.util.function.Consumer;
@@ -120,38 +115,36 @@ public final class HerobrineMenuScreen extends Screen {
 
         var blocks = HerobrineStructureBuilder.previewBlocks(type);
         if (blocks.isEmpty() || minecraft == null) return;
-        int minX = blocks.stream().mapToInt(HerobrineStructureBuilder.PreviewBlock::x).min().orElse(0);
-        int maxX = blocks.stream().mapToInt(HerobrineStructureBuilder.PreviewBlock::x).max().orElse(0);
-        int minY = blocks.stream().mapToInt(HerobrineStructureBuilder.PreviewBlock::y).min().orElse(0);
-        int maxY = blocks.stream().mapToInt(HerobrineStructureBuilder.PreviewBlock::y).max().orElse(0);
-        int minZ = blocks.stream().mapToInt(HerobrineStructureBuilder.PreviewBlock::z).min().orElse(0);
-        int maxZ = blocks.stream().mapToInt(HerobrineStructureBuilder.PreviewBlock::z).max().orElse(0);
-        float spanX = maxX - minX + 1;
-        float spanY = maxY - minY + 1;
-        float spanZ = maxZ - minZ + 1;
-        float projectedWidth = spanX * 0.79F + spanZ * 0.62F;
-        float projectedHeight = spanY * 0.88F + spanX * 0.18F + spanZ * 0.29F;
-        float scale = Math.min(9.0F, Math.min(210.0F / projectedWidth, 72.0F / projectedHeight));
-        float modelCenterX = (minX + maxX + 1) / 2.0F;
-        float modelCenterY = (minY + maxY + 1) / 2.0F;
-        float modelCenterZ = (minZ + maxZ + 1) / 2.0F;
-
-        PoseStack pose = new PoseStack();
-        pose.pushPose();
-        pose.translate(center, top + 45, 180);
-        pose.scale(scale, -scale, scale);
-        pose.mulPose(Axis.XP.rotationDegrees(28.0F));
-        pose.mulPose(Axis.YP.rotationDegrees(-38.0F));
-        pose.translate(-modelCenterX, -modelCenterY, -modelCenterZ);
-        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        float minProjectedX = Float.POSITIVE_INFINITY;
+        float maxProjectedX = Float.NEGATIVE_INFINITY;
+        float minProjectedY = Float.POSITIVE_INFINITY;
+        float maxProjectedY = Float.NEGATIVE_INFINITY;
         for (var block : blocks) {
-            pose.pushPose();
-            pose.translate(block.x(), block.y(), block.z());
-            minecraft.getBlockRenderer().renderSingleBlock(block.state(), pose, buffers, 0x00F000F0, OverlayTexture.NO_OVERLAY);
-            pose.popPose();
+            float x = block.x() * 0.79F - block.z() * 0.62F;
+            float y = block.x() * 0.29F + block.z() * 0.37F - block.y() * 0.88F;
+            minProjectedX = Math.min(minProjectedX, x);
+            maxProjectedX = Math.max(maxProjectedX, x);
+            minProjectedY = Math.min(minProjectedY, y);
+            maxProjectedY = Math.max(maxProjectedY, y);
         }
-        buffers.endBatch();
-        pose.popPose();
+        float scale = Math.min(0.4F, Math.min(220.0F / ((maxProjectedX - minProjectedX + 1.0F) * 16.0F),
+                72.0F / ((maxProjectedY - minProjectedY + 1.0F) * 16.0F)));
+        float centerX = (minProjectedX + maxProjectedX) / 2.0F;
+        float centerY = (minProjectedY + maxProjectedY) / 2.0F;
+
+        var matrix = graphics.pose();
+        matrix.pushMatrix();
+        matrix.translate(center, top + 44);
+        matrix.scale(scale, scale);
+        blocks.stream()
+                .sorted(java.util.Comparator.comparingDouble(block -> block.x() * 0.62D + block.z() * 0.79D + block.y() * 0.47D))
+                .forEach(block -> {
+                    float x = block.x() * 0.79F - block.z() * 0.62F - centerX;
+                    float y = block.x() * 0.29F + block.z() * 0.37F - block.y() * 0.88F - centerY;
+                    var stack = block.state().getBlock().asItem().getDefaultInstance();
+                    if (!stack.isEmpty()) graphics.renderItem(stack, Math.round(x * 16.0F - 8.0F), Math.round(y * 16.0F - 8.0F));
+                });
+        matrix.popMatrix();
     }
 
     @Override
