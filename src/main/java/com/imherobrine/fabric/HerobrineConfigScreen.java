@@ -11,7 +11,7 @@ final class HerobrineConfigScreen extends Screen {
     private final Screen parent;
 
     HerobrineConfigScreen(Screen parent) {
-        super(Component.literal("I'm Herobrine settings"));
+        super(Component.translatable("screen.imherobrine.settings"));
         this.parent = parent;
     }
 
@@ -26,15 +26,16 @@ final class HerobrineConfigScreen extends Screen {
     }
 
     private static Component previewLabel() {
-        return Component.literal("Structure preview: " + (HerobrineClientConfig.previewEnabled() ? "ON" : "OFF"));
+        return Component.translatable(HerobrineClientConfig.previewEnabled()
+                ? "screen.imherobrine.preview_enabled" : "screen.imherobrine.preview_disabled_toggle");
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, title, width / 2, height / 2 - 50, 0xFFFFFF);
-        graphics.drawCenteredString(font, "Server permissions and feature limits are configured", width / 2, height / 2 - 32, 0xC0C0C0);
-        graphics.drawCenteredString(font, "in config/imherobrine-server.properties on the server.", width / 2, height / 2 - 20, 0xC0C0C0);
+        graphics.drawCenteredString(font, Component.translatable("screen.imherobrine.server_config_line1"), width / 2, height / 2 - 32, 0xC0C0C0);
+        graphics.drawCenteredString(font, Component.translatable("screen.imherobrine.server_config_line2"), width / 2, height / 2 - 20, 0xC0C0C0);
     }
 
     @Override

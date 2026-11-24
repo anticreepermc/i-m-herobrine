@@ -12,12 +12,13 @@ import net.minecraft.network.chat.Component;
 import java.util.function.Consumer;
 
 public final class HerobrineMenuScreen extends Screen {
+    private static final float PREVIEW_BLOCK_SPACING = 0.48F;
     private final Consumer<HerobrineAction> sender;
     private int selectedIndex;
     private int page;
 
     public HerobrineMenuScreen(Consumer<HerobrineAction> sender) {
-        super(Component.literal("I'm Herobrine"));
+        super(Component.translatable("screen.imherobrine.title"));
         this.sender = sender;
     }
 
@@ -26,57 +27,57 @@ public final class HerobrineMenuScreen extends Screen {
         clearWidgets();
         int center = width / 2;
         int top = height / 2 - 92;
-        addRenderableWidget(Button.builder(Component.literal("Lightning"), button -> {
+        addRenderableWidget(Button.builder(Component.translatable("screen.imherobrine.lightning"), button -> {
             page = 0;
             rebuildWidgets();
         }).bounds(center - 154, top, 150, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Structures"), button -> {
+        addRenderableWidget(Button.builder(Component.translatable("screen.imherobrine.structures"), button -> {
             page = 1;
             rebuildWidgets();
         }).bounds(center + 4, top, 150, 20).build());
 
         if (page == 0) {
-            addAction(center, top + 30, "Single bolt", HerobrineAction.SET_LIGHTNING_SINGLE);
-            addAction(center, top + 53, "Burst", HerobrineAction.SET_LIGHTNING_BURST);
-            addAction(center, top + 76, "Chain", HerobrineAction.SET_LIGHTNING_CHAIN);
-            addAction(center, top + 99, "Ring", HerobrineAction.SET_LIGHTNING_RING);
-            addAction(center, top + 122, "Storm", HerobrineAction.SET_LIGHTNING_STORM);
-            addAction(center, top + 145, "All mobs, no players", HerobrineAction.SET_LIGHTNING_NON_PLAYERS);
-            addAction(center, top + 168, "All players", HerobrineAction.SET_LIGHTNING_ALL_PLAYERS);
-            addRenderableWidget(Button.builder(Component.literal("Strike with selected mode"), button -> send(HerobrineAction.LIGHTNING))
+            addAction(center, top + 30, "screen.imherobrine.bolt_single", HerobrineAction.SET_LIGHTNING_SINGLE);
+            addAction(center, top + 53, "screen.imherobrine.bolt_burst", HerobrineAction.SET_LIGHTNING_BURST);
+            addAction(center, top + 76, "screen.imherobrine.bolt_chain", HerobrineAction.SET_LIGHTNING_CHAIN);
+            addAction(center, top + 99, "screen.imherobrine.bolt_ring", HerobrineAction.SET_LIGHTNING_RING);
+            addAction(center, top + 122, "screen.imherobrine.bolt_storm", HerobrineAction.SET_LIGHTNING_STORM);
+            addAction(center, top + 145, "screen.imherobrine.bolt_non_players", HerobrineAction.SET_LIGHTNING_NON_PLAYERS);
+            addAction(center, top + 168, "screen.imherobrine.bolt_all_players", HerobrineAction.SET_LIGHTNING_ALL_PLAYERS);
+            addRenderableWidget(Button.builder(Component.translatable("screen.imherobrine.strike"), button -> send(HerobrineAction.LIGHTNING))
                     .bounds(center - 100, top + 192, 200, 20).build());
         } else {
             HerobrineStructureType[] types = HerobrineStructureType.values();
             selectedIndex = Math.floorMod(selectedIndex, types.length);
-            addRenderableWidget(Button.builder(Component.literal("‹ Previous"), button -> {
+            addRenderableWidget(Button.builder(Component.translatable("screen.imherobrine.previous"), button -> {
                 selectedIndex = Math.floorMod(selectedIndex - 1, types.length);
                 rebuildWidgets();
             }).bounds(center - 154, top + 29, 92, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Next ›"), button -> {
+            addRenderableWidget(Button.builder(Component.translatable("screen.imherobrine.next"), button -> {
                 selectedIndex = (selectedIndex + 1) % types.length;
                 rebuildWidgets();
             }).bounds(center + 62, top + 29, 92, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Select"), button -> send(types[selectedIndex].selectionAction()))
+            addRenderableWidget(Button.builder(Component.translatable("screen.imherobrine.select"), button -> send(types[selectedIndex].selectionAction()))
                     .bounds(center - 49, top + 29, 98, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Rotate"), button -> send(HerobrineAction.ROTATE_STRUCTURE))
+            addRenderableWidget(Button.builder(Component.translatable("screen.imherobrine.rotate"), button -> send(HerobrineAction.ROTATE_STRUCTURE))
                     .bounds(center - 154, top + 158, 98, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Build here"), button -> {
+            addRenderableWidget(Button.builder(Component.translatable("screen.imherobrine.build"), button -> {
                 send(types[selectedIndex].selectionAction());
                 send(HerobrineAction.BUILD_SELECTED_STRUCTURE);
             }).bounds(center - 49, top + 158, 98, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Cancel"), button -> onClose())
+            addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), button -> onClose())
                     .bounds(center + 56, top + 158, 98, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Import help"), button -> {
+            addRenderableWidget(Button.builder(Component.translatable("screen.imherobrine.import_help"), button -> {
                 if (minecraft != null && minecraft.player != null) minecraft.player.displayClientMessage(
-                        Component.literal("Put <name>.json in config/imherobrine/structures, then run /imherobrine import <name>"), false);
+                        Component.translatable("message.imherobrine.import_help"), false);
             }).bounds(center - 154, top + 181, 150, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Reset rotation"), button -> send(HerobrineAction.RESET_STRUCTURE_ROTATION))
+            addRenderableWidget(Button.builder(Component.translatable("screen.imherobrine.reset_rotation"), button -> send(HerobrineAction.RESET_STRUCTURE_ROTATION))
                     .bounds(center + 4, top + 181, 150, 20).build());
         }
     }
 
-    private void addAction(int center, int y, String label, HerobrineAction action) {
-        addRenderableWidget(Button.builder(Component.literal(label), button -> send(action))
+    private void addAction(int center, int y, String labelKey, HerobrineAction action) {
+        addRenderableWidget(Button.builder(Component.translatable(labelKey), button -> send(action))
                 .bounds(center - 100, y, 200, 20).build());
     }
 
@@ -96,10 +97,10 @@ public final class HerobrineMenuScreen extends Screen {
             if (HerobrineClientConfig.previewEnabled()) {
                 drawPreview(graphics, center, top + 52, type);
             } else {
-                graphics.drawCenteredString(font, "Preview disabled in client settings", center, top + 97, 0xFFAAAAAA);
+                graphics.drawCenteredString(font, Component.translatable("screen.imherobrine.preview_disabled"), center, top + 97, 0xFFAAAAAA);
             }
         } else {
-            graphics.drawCenteredString(font, "Choose a lightning pattern, then use H to strike", center, top + 145, 0xB0B0B0);
+            graphics.drawCenteredString(font, Component.translatable("screen.imherobrine.lightning_hint"), center, top + 145, 0xB0B0B0);
         }
     }
 
@@ -142,7 +143,9 @@ public final class HerobrineMenuScreen extends Screen {
                     float x = block.x() * 0.79F - block.z() * 0.62F - centerX;
                     float y = block.x() * 0.29F + block.z() * 0.37F - block.y() * 0.88F - centerY;
                     var stack = block.state().getBlock().asItem().getDefaultInstance();
-                    if (!stack.isEmpty()) graphics.renderItem(stack, Math.round(x * 16.0F - 8.0F), Math.round(y * 16.0F - 8.0F));
+                    if (!stack.isEmpty()) graphics.renderItem(stack,
+                            Math.round(x * 16.0F * PREVIEW_BLOCK_SPACING - 8.0F),
+                            Math.round(y * 16.0F * PREVIEW_BLOCK_SPACING - 8.0F));
                 });
         matrix.popMatrix();
     }

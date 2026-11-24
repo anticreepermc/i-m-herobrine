@@ -155,7 +155,7 @@ public final class HerobrinePermissionConfig {
                         .executes(context -> {
                             ServerPlayer player = context.getSource().getPlayerOrException();
                             if (!canUse(player, HerobrineAction.BUILD_STRUCTURE)) {
-                                context.getSource().sendFailure(Component.literal("You do not have permission to import structures."));
+                                context.getSource().sendFailure(Component.translatable("message.imherobrine.no_import_permission"));
                                 return 0;
                             }
                             return HerobrineStructureBuilder.importStructure(player, StringArgumentType.getString(context, "name"));
@@ -168,7 +168,7 @@ public final class HerobrinePermissionConfig {
         synchronized (HerobrinePermissionConfig.class) {
             String key = type.equals("leaves") ? "ranges.leaf_clear" : "ranges.tree_torches";
             if (!saveProperty(server, key, Integer.toString(radius))) {
-                source.sendFailure(Component.literal("Could not save the I'm Herobrine server configuration."));
+                source.sendFailure(Component.translatable("message.imherobrine.config_save_failed"));
                 return 0;
             }
             if (type.equals("leaves")) {
@@ -177,7 +177,9 @@ public final class HerobrinePermissionConfig {
                 treeTorchRadius = radius;
             }
         }
-        source.sendSuccess(() -> Component.literal("I'm Herobrine " + type + " radius set to " + radius + " blocks."), true);
+        Component feature = Component.translatable(type.equals("leaves")
+                ? "feature.imherobrine.leaf_clear" : "feature.imherobrine.tree_torches");
+        source.sendSuccess(() -> Component.translatable("message.imherobrine.radius_set", feature, radius), true);
         return 1;
     }
 
@@ -192,11 +194,11 @@ public final class HerobrinePermissionConfig {
             try {
                 action = HerobrineAction.valueOf(normalized.toUpperCase(Locale.ROOT));
                 if (!action.hasPermissionSetting()) {
-                    source.sendFailure(Component.literal("Unknown configurable action: " + name));
+                    source.sendFailure(Component.translatable("message.imherobrine.unknown_configurable_action", name));
                     return 0;
                 }
             } catch (IllegalArgumentException exception) {
-                source.sendFailure(Component.literal("Unknown action: " + name));
+                source.sendFailure(Component.translatable("message.imherobrine.unknown_action", name));
                 return 0;
             }
             key = configKey(action);
@@ -204,7 +206,7 @@ public final class HerobrinePermissionConfig {
 
         synchronized (HerobrinePermissionConfig.class) {
             if (!saveProperty(server, key, Integer.toString(level))) {
-                source.sendFailure(Component.literal("Could not save the I'm Herobrine server configuration."));
+                source.sendFailure(Component.translatable("message.imherobrine.config_save_failed"));
                 return 0;
             }
             if (action == null) {
@@ -213,7 +215,7 @@ public final class HerobrinePermissionConfig {
                 LEVELS.put(action, level);
             }
         }
-        source.sendSuccess(() -> Component.literal("I'm Herobrine permission " + normalized + " set to operator level " + level + "."), true);
+        source.sendSuccess(() -> Component.translatable("message.imherobrine.permission_set", normalized, level), true);
         return 1;
     }
 

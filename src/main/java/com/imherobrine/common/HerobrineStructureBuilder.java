@@ -102,7 +102,7 @@ public final class HerobrineStructureBuilder {
                 ? blockHit.getBlockPos().relative(blockHit.getDirection())
                 : player.blockPosition().relative(player.getDirection(), 5);
         if (!level.hasChunkAt(origin) || origin.distSqr(player.blockPosition()) > 70 * 70) {
-            player.displayClientMessage(Component.literal("Structure target is out of range."), true);
+            player.displayClientMessage(Component.translatable("message.imherobrine.structure_out_of_range"), true);
             return;
         }
         int before = 0;
@@ -120,12 +120,12 @@ public final class HerobrineStructureBuilder {
             case CREEPY_SIGNS -> before = signs(level, origin, rotation);
             case HEROBRINE_TOTEM -> before = totem(level, origin);
         }
-        player.displayClientMessage(Component.literal("Built " + type.title() + " (" + before + " blocks)."), true);
+        player.displayClientMessage(Component.translatable("message.imherobrine.structure_built", type.title(), before), true);
     }
 
     public static int importStructure(ServerPlayer player, String name) {
         if (!name.matches("[a-zA-Z0-9_-]{1,48}")) {
-            player.displayClientMessage(Component.literal("Invalid structure name."), false);
+            player.displayClientMessage(Component.translatable("message.imherobrine.invalid_structure_name"), false);
             return 0;
         }
         Path folder = player.getServer().getServerDirectory().resolve("config").resolve("imherobrine").resolve("structures").normalize();
@@ -133,7 +133,7 @@ public final class HerobrineStructureBuilder {
         if (!file.startsWith(folder)) return 0;
         try {
             if (!Files.isRegularFile(file) || Files.size(file) > 1_000_000L) {
-                player.displayClientMessage(Component.literal("Structure file is missing or exceeds 1 MB."), false);
+                player.displayClientMessage(Component.translatable("message.imherobrine.structure_file_invalid"), false);
                 return 0;
             }
             JsonObject root;
@@ -160,10 +160,10 @@ public final class HerobrineStructureBuilder {
                 if (block.isEmpty() || block.get() == Blocks.AIR || block.get() == Blocks.BEDROCK || block.get() == Blocks.COMMAND_BLOCK) continue;
                 if (put(level, origin.offset(x, y, z), block.get().defaultBlockState())) placed++;
             }
-            player.displayClientMessage(Component.literal("Imported " + placed + " blocks from " + name + "."), false);
+            player.displayClientMessage(Component.translatable("message.imherobrine.structure_imported", placed, name), false);
             return placed;
         } catch (Exception exception) {
-            player.displayClientMessage(Component.literal("Could not read structure JSON: " + exception.getMessage()), false);
+            player.displayClientMessage(Component.translatable("message.imherobrine.structure_read_error", exception.getMessage()), false);
             return 0;
         }
     }
@@ -244,7 +244,10 @@ public final class HerobrineStructureBuilder {
     }
 
     private static int signs(ServerLevel level, BlockPos origin, int rotation) {
-        List<String> lines = List.of("I SEE YOU", "DO NOT TURN", "HE IS HERE");
+        List<Component> lines = List.of(
+                Component.translatable("sign.imherobrine.see_you"),
+                Component.translatable("sign.imherobrine.do_not_turn"),
+                Component.translatable("sign.imherobrine.he_is_here"));
         int count = 0;
         for (int i = 0; i < lines.size(); i++) {
             BlockPos pos = rotate(origin, i * 2, 0, 0, rotation);
@@ -254,7 +257,7 @@ public final class HerobrineStructureBuilder {
             count++;
             if (level.getBlockEntity(pos) instanceof SignBlockEntity sign) {
                 var text = sign.getFrontText();
-                for (int line = 0; line < 4; line++) text = text.setMessage(line, Component.literal(line == 1 ? lines.get(i) : ""));
+                for (int line = 0; line < 4; line++) text = text.setMessage(line, line == 1 ? lines.get(i) : Component.literal(""));
                 sign.setText(text, true);
             }
         }

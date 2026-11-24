@@ -77,7 +77,7 @@ fun Project.configureModPublishing(ctx: Context) {
 		additionalFiles.from(srcJarTask.flatMap(Jar::getArchiveFile))
 		type = releaseType
 		version = ctx.fullVersion
-		changelog.set(rootProject.file("CHANGELOG.md").readText())
+		changelog.set(rootProject.file("CHANGELOG.md").takeIf { it.exists() }?.readText().orEmpty())
 		modLoaders.add(ctx.loader.id)
 
 		displayName =

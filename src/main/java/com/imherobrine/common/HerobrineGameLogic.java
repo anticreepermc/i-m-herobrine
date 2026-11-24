@@ -287,13 +287,13 @@ public final class HerobrineGameLogic {
         } else if (hit instanceof EntityHitResult entityHit && hit.getType() == HitResult.Type.ENTITY) {
             target = entityHit.getEntity().blockPosition();
         } else {
-            player.displayClientMessage(Component.literal("Aim at a block or entity within 70 blocks."), true);
+            player.displayClientMessage(Component.translatable("message.imherobrine.teleport_aim_target"), true);
             return;
         }
 
         Vec3 destination = findSafeTeleportPosition(level, player, target);
         if (destination == null) {
-            player.displayClientMessage(Component.literal("No safe teleport spot near the target."), true);
+            player.displayClientMessage(Component.translatable("message.imherobrine.teleport_no_safe_spot"), true);
             return;
         }
         player.connection.teleport(destination.x, destination.y, destination.z, player.getYRot(), player.getXRot());
@@ -416,7 +416,7 @@ public final class HerobrineGameLogic {
     private static void buildSelectedStructure(ServerPlayer player) {
         HerobrineStructureType type = STRUCTURES.get(player.getUUID());
         if (type == null) {
-            player.displayClientMessage(Component.literal("Select a structure in the menu first."), true);
+            player.displayClientMessage(Component.translatable("message.imherobrine.select_structure_first"), true);
             return;
         }
         HerobrineStructureBuilder.build(player, type, STRUCTURE_ROTATIONS.getOrDefault(player.getUUID(), 0));
