@@ -12,10 +12,11 @@ import net.minecraft.network.chat.Component;
 import java.util.function.Consumer;
 
 public final class HerobrineMenuScreen extends Screen {
-    private static final float PREVIEW_BLOCK_SPACING = 0.48F;
+    private static final float PREVIEW_BLOCK_SPACING = 0.88F;
     private final Consumer<HerobrineAction> sender;
     private int selectedIndex;
     private int page;
+    private static int previewRotation;
 
     public HerobrineMenuScreen(Consumer<HerobrineAction> sender) {
         super(Component.translatable("screen.imherobrine.title"));
@@ -59,20 +60,26 @@ public final class HerobrineMenuScreen extends Screen {
             }).bounds(center + 62, top + 29, 92, 20).build());
             addRenderableWidget(Button.builder(Component.translatable("screen.imherobrine.select"), button -> send(types[selectedIndex].selectionAction()))
                     .bounds(center - 49, top + 29, 98, 20).build());
-            addRenderableWidget(Button.builder(Component.translatable("screen.imherobrine.rotate"), button -> send(HerobrineAction.ROTATE_STRUCTURE))
-                    .bounds(center - 154, top + 158, 98, 20).build());
+            addRenderableWidget(Button.builder(Component.translatable("screen.imherobrine.rotate"), button -> {
+                previewRotation = (previewRotation + 1) % 4;
+                send(HerobrineAction.ROTATE_STRUCTURE);
+            })
+                    .bounds(center - 154, top + 182, 98, 20).build());
             addRenderableWidget(Button.builder(Component.translatable("screen.imherobrine.build"), button -> {
                 send(types[selectedIndex].selectionAction());
                 send(HerobrineAction.BUILD_SELECTED_STRUCTURE);
-            }).bounds(center - 49, top + 158, 98, 20).build());
+            }).bounds(center - 49, top + 182, 98, 20).build());
             addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), button -> onClose())
-                    .bounds(center + 56, top + 158, 98, 20).build());
+                    .bounds(center + 56, top + 182, 98, 20).build());
             addRenderableWidget(Button.builder(Component.translatable("screen.imherobrine.import_help"), button -> {
                 if (minecraft != null && minecraft.player != null) minecraft.player.displayClientMessage(
                         Component.translatable("message.imherobrine.import_help"), false);
-            }).bounds(center - 154, top + 181, 150, 20).build());
-            addRenderableWidget(Button.builder(Component.translatable("screen.imherobrine.reset_rotation"), button -> send(HerobrineAction.RESET_STRUCTURE_ROTATION))
-                    .bounds(center + 4, top + 181, 150, 20).build());
+            }).bounds(center - 154, top + 205, 150, 20).build());
+            addRenderableWidget(Button.builder(Component.translatable("screen.imherobrine.reset_rotation"), button -> {
+                previewRotation = 0;
+                send(HerobrineAction.RESET_STRUCTURE_ROTATION);
+            })
+                    .bounds(center + 4, top + 205, 150, 20).build());
         }
     }
 
@@ -95,7 +102,7 @@ public final class HerobrineMenuScreen extends Screen {
             HerobrineStructureType type = HerobrineStructureType.values()[Math.floorMod(selectedIndex, HerobrineStructureType.values().length)];
             graphics.drawCenteredString(font, type.title(), center, top + 43, 0xFFE080);
             if (HerobrineClientConfig.previewEnabled()) {
-                drawPreview(graphics, center, top + 52, type);
+                drawPreview(graphics, center, top + 52, type, previewRotation);
             } else {
                 graphics.drawCenteredString(font, Component.translatable("screen.imherobrine.preview_disabled"), center, top + 97, 0xFFAAAAAA);
             }
@@ -104,15 +111,17 @@ public final class HerobrineMenuScreen extends Screen {
         }
     }
 
-    private void drawPreview(GuiGraphics graphics, int center, int top, HerobrineStructureType type) {
-        int left = center - 132;
-        int right = center + 132;
-        int bottom = top + 88;
+    private void drawPreview(GuiGraphics graphics, int center, int top, HerobrineStructureType type, int rotation) {
+        int previewWidth = Math.min(360, width - 24);
+        int left = center - previewWidth / 2;
+        int right = center + previewWidth / 2;
+        int bottom = top + 124;
         graphics.fill(left, top, right, bottom, 0xD010141B);
         graphics.fill(left, top, right, top + 1, 0xFF68798D);
         graphics.fill(left, bottom - 1, right, bottom, 0xFF68798D);
         graphics.fill(left, top, left + 1, bottom, 0xFF68798D);
         graphics.fill(right - 1, top, right, bottom, 0xFF68798D);
+        graphics.drawString(font, Component.translatable("screen.imherobrine.rotation", rotation * 90), left + 7, top + 5, 0xFFD0D8E0, false);
 
         var blocks = HerobrineStructureBuilder.previewBlocks(type);
         if (blocks.isEmpty() || minecraft == null) return;
@@ -121,33 +130,47 @@ public final class HerobrineMenuScreen extends Screen {
         float minProjectedY = Float.POSITIVE_INFINITY;
         float maxProjectedY = Float.NEGATIVE_INFINITY;
         for (var block : blocks) {
-            float x = block.x() * 0.79F - block.z() * 0.62F;
-            float y = block.x() * 0.29F + block.z() * 0.37F - block.y() * 0.88F;
+            int[] rotated = rotatePreview(block.x(), block.z(), rotation);
+            float x = rotated[0] * 0.79F - rotated[1] * 0.62F;
+            float y = rotated[0] * 0.29F + rotated[1] * 0.37F - block.y() * 0.88F;
             minProjectedX = Math.min(minProjectedX, x);
             maxProjectedX = Math.max(maxProjectedX, x);
             minProjectedY = Math.min(minProjectedY, y);
             maxProjectedY = Math.max(maxProjectedY, y);
         }
-        float scale = Math.min(0.4F, Math.min(220.0F / ((maxProjectedX - minProjectedX + 1.0F) * 16.0F),
-                72.0F / ((maxProjectedY - minProjectedY + 1.0F) * 16.0F)));
+        float scale = Math.min(0.9F, Math.min((previewWidth - 24.0F) / ((maxProjectedX - minProjectedX + 1.0F) * 16.0F),
+                96.0F / ((maxProjectedY - minProjectedY + 1.0F) * 16.0F)));
         float centerX = (minProjectedX + maxProjectedX) / 2.0F;
         float centerY = (minProjectedY + maxProjectedY) / 2.0F;
 
         var matrix = graphics.pose();
         matrix.pushMatrix();
-        matrix.translate(center, top + 44);
+        matrix.translate(center, top + 66);
         matrix.scale(scale, scale);
         blocks.stream()
-                .sorted(java.util.Comparator.comparingDouble(block -> block.x() * 0.62D + block.z() * 0.79D + block.y() * 0.47D))
+                .sorted(java.util.Comparator.comparingDouble(block -> {
+                    int[] rotated = rotatePreview(block.x(), block.z(), rotation);
+                    return rotated[0] * 0.62D + rotated[1] * 0.79D + block.y() * 0.47D;
+                }))
                 .forEach(block -> {
-                    float x = block.x() * 0.79F - block.z() * 0.62F - centerX;
-                    float y = block.x() * 0.29F + block.z() * 0.37F - block.y() * 0.88F - centerY;
+                    int[] rotated = rotatePreview(block.x(), block.z(), rotation);
+                    float x = rotated[0] * 0.79F - rotated[1] * 0.62F - centerX;
+                    float y = rotated[0] * 0.29F + rotated[1] * 0.37F - block.y() * 0.88F - centerY;
                     var stack = block.state().getBlock().asItem().getDefaultInstance();
                     if (!stack.isEmpty()) graphics.renderItem(stack,
                             Math.round(x * 16.0F * PREVIEW_BLOCK_SPACING - 8.0F),
                             Math.round(y * 16.0F * PREVIEW_BLOCK_SPACING - 8.0F));
                 });
         matrix.popMatrix();
+    }
+
+    private static int[] rotatePreview(int x, int z, int rotation) {
+        return switch (Math.floorMod(rotation, 4)) {
+            case 1 -> new int[]{-z, x};
+            case 2 -> new int[]{-x, -z};
+            case 3 -> new int[]{z, -x};
+            default -> new int[]{x, z};
+        };
     }
 
     @Override
