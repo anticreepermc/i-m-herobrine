@@ -208,7 +208,7 @@ public final class HerobrineStructureBuilder {
         byte[] data = root.getByteArray("BlockData").orElse(new byte[0]);
         if (paletteTag.isEmpty() || data.length == 0) return List.of();
         Map<Integer, BlockState> palette = new HashMap<>();
-        for (String key : paletteTag.getAllKeys()) {
+        for (String key : paletteTag.keySet()) {
             int id = paletteTag.getIntOr(key, -1);
             BlockState state = parseState(key, null);
             if (id >= 0 && state != null) palette.put(id, state);
@@ -233,7 +233,7 @@ public final class HerobrineStructureBuilder {
         CompoundTag regions = root.getCompoundOrEmpty("Regions");
         List<ImportedBlock> absolute = new ArrayList<>();
         int scannedBlocks = 0;
-        for (String name : regions.getAllKeys()) {
+        for (String name : regions.keySet()) {
             CompoundTag region = regions.getCompoundOrEmpty(name);
             CompoundTag sizeTag = region.getCompoundOrEmpty("Size");
             CompoundTag position = region.getCompoundOrEmpty("Position");
@@ -298,7 +298,7 @@ public final class HerobrineStructureBuilder {
             }
         }
         if (properties != null) {
-            for (String key : properties.getAllKeys()) values.put(key, properties.getStringOr(key, ""));
+            for (String key : properties.keySet()) values.put(key, properties.getStringOr(key, ""));
         }
         ResourceLocation id = ResourceLocation.tryParse(blockName);
         if (id == null) return null;
