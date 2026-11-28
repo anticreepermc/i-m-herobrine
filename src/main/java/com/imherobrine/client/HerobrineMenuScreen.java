@@ -12,15 +12,16 @@ import net.minecraft.network.chat.Component;
 import java.util.function.Consumer;
 
 public final class HerobrineMenuScreen extends Screen {
-    private static final float PREVIEW_BLOCK_SPACING = 0.88F;
+    private static final float PREVIEW_BLOCK_SPACING = 0.78F;
     private final Consumer<HerobrineAction> sender;
     private int selectedIndex;
     private int page;
-    private static int previewRotation;
+    private int previewRotation;
 
     public HerobrineMenuScreen(Consumer<HerobrineAction> sender) {
         super(Component.translatable("screen.imherobrine.title"));
         this.sender = sender;
+        this.sender.accept(HerobrineAction.RESET_STRUCTURE_ROTATION);
     }
 
     @Override
@@ -165,12 +166,8 @@ public final class HerobrineMenuScreen extends Screen {
     }
 
     private static int[] rotatePreview(int x, int z, int rotation) {
-        return switch (Math.floorMod(rotation, 4)) {
-            case 1 -> new int[]{-z, x};
-            case 2 -> new int[]{-x, -z};
-            case 3 -> new int[]{z, -x};
-            default -> new int[]{x, z};
-        };
+        var rotated = HerobrineStructureBuilder.rotateOffset(x, z, rotation);
+        return new int[]{rotated.x(), rotated.z()};
     }
 
     @Override

@@ -33,6 +33,9 @@ public final class HerobrineStructureBuilder {
     public record PreviewBlock(int x, int y, int z, BlockState state) {
     }
 
+    public record HorizontalOffset(int x, int z) {
+    }
+
     private record ImportedBlock(int x, int y, int z, BlockState state) {
     }
 
@@ -459,11 +462,16 @@ public final class HerobrineStructureBuilder {
     }
 
     private static BlockPos rotate(BlockPos origin, int forward, int up, int side, int rotation) {
+        HorizontalOffset offset = rotateOffset(forward, side, rotation);
+        return origin.offset(offset.x(), up, offset.z());
+    }
+
+    public static HorizontalOffset rotateOffset(int forward, int side, int rotation) {
         return switch (Math.floorMod(rotation, 4)) {
-            case 1 -> origin.offset(-side, up, forward);
-            case 2 -> origin.offset(-forward, up, -side);
-            case 3 -> origin.offset(side, up, -forward);
-            default -> origin.offset(forward, up, side);
+            case 1 -> new HorizontalOffset(-side, forward);
+            case 2 -> new HorizontalOffset(-forward, -side);
+            case 3 -> new HorizontalOffset(side, -forward);
+            default -> new HorizontalOffset(forward, side);
         };
     }
 
