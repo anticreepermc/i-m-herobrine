@@ -4,15 +4,19 @@ import com.imherobrine.common.HerobrineAction;
 import com.imherobrine.common.HerobrineClientConfig;
 import com.imherobrine.common.HerobrineStructureBuilder;
 import com.imherobrine.common.HerobrineStructureType;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.Rotation;
 
 import java.util.function.Consumer;
 
 public final class HerobrineMenuScreen extends Screen {
-    private static final float PREVIEW_BLOCK_SPACING = 0.78F;
     private final Consumer<HerobrineAction> sender;
     private int selectedIndex;
     private int page;
@@ -126,48 +130,69 @@ public final class HerobrineMenuScreen extends Screen {
 
         var blocks = HerobrineStructureBuilder.previewBlocks(type);
         if (blocks.isEmpty() || minecraft == null) return;
-        float minProjectedX = Float.POSITIVE_INFINITY;
-        float maxProjectedX = Float.NEGATIVE_INFINITY;
-        float minProjectedY = Float.POSITIVE_INFINITY;
-        float maxProjectedY = Float.NEGATIVE_INFINITY;
+
+        int minX = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE;
+        int minY = blocks.stream().mapToInt(HerobrineStructureBuilder.PreviewBlock::y).min().orElse(0);
+        int maxY = blocks.stream().mapToInt(HerobrineStructureBuilder.PreviewBlock::y).max().orElse(0) + 1;
+        int minZ = Integer.MAX_VALUE;
+        int maxZ = Integer.MIN_VALUE;
         for (var block : blocks) {
-            int[] rotated = rotatePreview(block.x(), block.z(), rotation);
-            float x = rotated[0] * 0.79F - rotated[1] * 0.62F;
-            float y = rotated[0] * 0.29F + rotated[1] * 0.37F - block.y() * 0.88F;
-            minProjectedX = Math.min(minProjectedX, x);
-            maxProjectedX = Math.max(maxProjectedX, x);
-            minProjectedY = Math.min(minProjectedY, y);
-            maxProjectedY = Math.max(maxProjectedY, y);
+            var rotated = HerobrineStructureBuilder.rotateOffset(block.x(), block.z(), rotation);
+            minX = Math.min(minX, rotated.x());
+            maxX = Math.max(maxX, rotated.x() + 1);
+            minZ = Math.min(minZ, rotated.z());
+            maxZ = Math.max(maxZ, rotated.z() + 1);
         }
-        float scale = Math.min(0.9F, Math.min((previewWidth - 24.0F) / ((maxProjectedX - minProjectedX + 1.0F) * 16.0F),
-                96.0F / ((maxProjectedY - minProjectedY + 1.0F) * 16.0F)));
-        float centerX = (minProjectedX + maxProjectedX) / 2.0F;
-        float centerY = (minProjectedY + maxProjectedY) / 2.0F;
 
-        var matrix = graphics.pose();
-        matrix.pushMatrix();
-        matrix.translate(center, top + 66);
-        matrix.scale(scale, scale);
-        blocks.stream()
-                .sorted(java.util.Comparator.comparingDouble(block -> {
-                    int[] rotated = rotatePreview(block.x(), block.z(), rotation);
-                    return rotated[0] * 0.62D + rotated[1] * 0.79D + block.y() * 0.47D;
-                }))
-                .forEach(block -> {
-                    int[] rotated = rotatePreview(block.x(), block.z(), rotation);
-                    float x = rotated[0] * 0.79F - rotated[1] * 0.62F - centerX;
-                    float y = rotated[0] * 0.29F + rotated[1] * 0.37F - block.y() * 0.88F - centerY;
-                    var stack = block.state().getBlock().asItem().getDefaultInstance();
-                    if (!stack.isEmpty()) graphics.renderItem(stack,
-                            Math.round(x * 16.0F * PREVIEW_BLOCK_SPACING - 8.0F),
-                            Math.round(y * 16.0F * PREVIEW_BLOCK_SPACING - 8.0F));
-                });
-        matrix.popMatrix();
-    }
+        float centerWorldX = (minX + maxX) * 0.5F;
+        float centerWorldY = (minY + maxY) * 0.5F;
+        float centerWorldZ = (minZ + maxZ) * 0.5F;
+        float yaw = (float) Math.toRadians(45.0D);
+        float pitch = (float) Math.toRadians(30.0D);
+        float cosYaw = (float) Math.cos(yaw);
+        float sinYaw = (float) Math.sin(yaw);
+        float cosPitch = (float) Math.cos(pitch);
+        float sinPitch = (float) Math.sin(pitch);
+        float projectedWidth = 0.0F;
+        float projectedHeight = 0.0F;
 
-    private static int[] rotatePreview(int x, int z, int rotation) {
-        var rotated = HerobrineStructureBuilder.rotateOffset(x, z, rotation);
-        return new int[]{rotated.x(), rotated.z()};
+        for (int xSide = 0; xSide <= 1; xSide++) for (int ySide = 0; ySide <= 1; ySide++) for (int zSide = 0; zSide <= 1; zSide++) {
+            float x = (xSide == 0 ? minX : maxX) - centerWorldX;
+            float y = (ySide == 0 ? minY : maxY) - centerWorldY;
+            float z = (zSide == 0 ? minZ : maxZ) - centerWorldZ;
+            float rotatedX = x * cosYaw - z * sinYaw;
+            float rotatedZ = x * sinYaw + z * cosYaw;
+            float rotatedY = y * cosPitch - rotatedZ * sinPitch;
+            projectedWidth = Math.max(projectedWidth, Math.abs(rotatedX));
+            projectedHeight = Math.max(projectedHeight, Math.abs(rotatedY));
+        }
+
+        float scale = Math.min((previewWidth - 32.0F) / Math.max(1.0F, projectedWidth * 2.0F),
+                (bottom - top - 30.0F) / Math.max(1.0F, projectedHeight * 2.0F));
+        scale = Math.min(scale, 18.0F);
+
+        graphics.flush();
+        PoseStack pose = new PoseStack();
+        pose.translate(center, top + (bottom - top) * 0.56F, 100.0F);
+        pose.scale(scale, -scale, scale);
+        pose.mulPose(Axis.XP.rotationDegrees(30.0F));
+        pose.mulPose(Axis.YP.rotationDegrees(45.0F));
+        pose.translate(-centerWorldX, -centerWorldY, -centerWorldZ);
+
+        MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
+        for (var block : blocks) {
+            pose.pushPose();
+            var rotated = HerobrineStructureBuilder.rotateOffset(block.x(), block.z(), rotation);
+            pose.translate(rotated.x(), block.y(), rotated.z());
+            var state = block.state();
+            for (int turn = 0; turn < Math.floorMod(rotation, 4); turn++) state = state.rotate(Rotation.CLOCKWISE_90);
+            minecraft.getBlockRenderer().renderSingleBlock(state, pose, buffers, 0x00F000F0, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
+        buffers.endBatch();
+        graphics.flush();
+        graphics.renderOutline(left, top, previewWidth, bottom - top, 0xFF68798D);
     }
 
     @Override
