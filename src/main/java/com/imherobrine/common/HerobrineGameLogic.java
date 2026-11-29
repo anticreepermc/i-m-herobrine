@@ -431,6 +431,7 @@ public final class HerobrineGameLogic {
         player.addEffect(hiddenInfinite(MobEffects.RESISTANCE, BUFF_AMPLIFIER_STRONG));
         player.addEffect(hiddenInfinite(MobEffects.FIRE_RESISTANCE, 0));
         player.addEffect(hiddenInfinite(MobEffects.HERO_OF_THE_VILLAGE, BUFF_AMPLIFIER_STRONG));
+        player.addEffect(hiddenInfinite(MobEffects.NIGHT_VISION, 0));
 
         AttributeInstance maxHealth = player.getAttribute(Attributes.MAX_HEALTH);
         if (maxHealth != null) {
