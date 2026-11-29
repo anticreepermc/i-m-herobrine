@@ -172,7 +172,6 @@ public final class HerobrineMenuScreen extends Screen {
                 (bottom - top - 30.0F) / Math.max(1.0F, projectedHeight * 2.0F));
         scale = Math.min(scale, 18.0F);
 
-        graphics.flush();
         PoseStack pose = new PoseStack();
         pose.translate(center, top + (bottom - top) * 0.56F, 100.0F);
         pose.scale(scale, -scale, scale);
@@ -191,7 +190,6 @@ public final class HerobrineMenuScreen extends Screen {
             pose.popPose();
         }
         buffers.endBatch();
-        graphics.flush();
         graphics.renderOutline(left, top, previewWidth, bottom - top, 0xFF68798D);
     }
 
