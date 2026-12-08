@@ -158,7 +158,8 @@ public final class HerobrinePermissionConfig {
                                 context.getSource().sendFailure(Component.translatable("message.imherobrine.no_import_permission"));
                                 return 0;
                             }
-                            return HerobrineStructureBuilder.importStructure(player, StringArgumentType.getString(context, "name"));
+                            return HerobrineStructureBuilder.importStructure(player,
+                                    StringArgumentType.getString(context, "name"), HerobrineGameLogic.structureRotation(player));
                         })));
         dispatcher.register(root);
     }

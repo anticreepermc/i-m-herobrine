@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.resources.ResourceLocation;
@@ -136,6 +137,10 @@ public final class HerobrineStructureBuilder {
     }
 
     public static int importStructure(ServerPlayer player, String name) {
+        return importStructure(player, name, 0);
+    }
+
+    public static int importStructure(ServerPlayer player, String name, int rotation) {
         if (!name.matches("[a-zA-Z0-9_-]{1,48}")) {
             player.displayClientMessage(Component.translatable("message.imherobrine.invalid_structure_name"), false);
             return 0;
@@ -170,9 +175,15 @@ public final class HerobrineStructureBuilder {
             BlockPos origin = hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK
                     ? blockHit.getBlockPos().relative(blockHit.getDirection()) : player.blockPosition().relative(player.getDirection(), 5);
             ServerLevel level = (ServerLevel) player.level();
+            int minX = blocks.stream().mapToInt(block -> rotateOffset(block.x(), block.z(), rotation).x()).min().orElse(0);
+            int minZ = blocks.stream().mapToInt(block -> rotateOffset(block.x(), block.z(), rotation).z()).min().orElse(0);
             int placed = 0;
             for (ImportedBlock block : blocks) {
-                if (isAllowedImportedState(block.state()) && put(level, origin.offset(block.x(), block.y(), block.z()), block.state())) placed++;
+                HorizontalOffset offset = rotateOffset(block.x(), block.z(), rotation);
+                BlockState state = block.state();
+                for (int turn = 0; turn < Math.floorMod(rotation, 4); turn++) state = state.rotate(Rotation.CLOCKWISE_90);
+                if (isAllowedImportedState(state)
+                        && put(level, origin.offset(offset.x() - minX, block.y(), offset.z() - minZ), state)) placed++;
             }
             player.displayClientMessage(Component.translatable("message.imherobrine.structure_imported", placed, name), false);
             return placed;
@@ -207,8 +218,12 @@ public final class HerobrineStructureBuilder {
         if (root.isEmpty()) root = input;
         int sx = readDimension(root, "Width"), sy = readDimension(root, "Height"), sz = readDimension(root, "Length");
         if (!validVolume(sx, sy, sz)) return List.of();
-        CompoundTag paletteTag = root.getCompoundOrEmpty("Palette");
-        byte[] data = root.getByteArray("BlockData").orElse(new byte[0]);
+        CompoundTag blockContainer = root.getCompoundOrEmpty("Blocks");
+        CompoundTag paletteTag = blockContainer.isEmpty()
+                ? root.getCompoundOrEmpty("Palette") : blockContainer.getCompoundOrEmpty("Palette");
+        byte[] data = blockContainer.isEmpty()
+                ? root.getByteArray("BlockData").orElse(new byte[0])
+                : blockContainer.getByteArray("Data").orElseGet(() -> blockContainer.getByteArray("BlockData").orElse(new byte[0]));
         if (paletteTag.isEmpty() || data.length == 0) return List.of();
         Map<Integer, BlockState> palette = new HashMap<>();
         for (String key : paletteTag.keySet()) {

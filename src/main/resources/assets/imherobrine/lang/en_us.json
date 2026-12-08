@@ -52,7 +52,7 @@
   "structure.imherobrine.mine_tunnel": "2×2 torch-lit mine tunnel",
   "structure.imherobrine.creepy_signs": "Creepy signs",
   "structure.imherobrine.herobrine_totem": "Herobrine totem",
-  "message.imherobrine.import_help": "Put <name>.nbt, <name>.schem, or <name>.litematic in config/imherobrine/structures, then run /imherobrine import <name>.",
+  "message.imherobrine.import_help": "Put <name>.nbt, <name>.schem, or <name>.litematic in config/imherobrine/structures. To rotate it, choose the rotation in the structures menu and close the menu, then run /imherobrine import <name>.",
   "message.imherobrine.structure_out_of_range": "Structure target is out of range.",
   "message.imherobrine.structure_built": "Built {0} ({1} blocks).",
   "message.imherobrine.invalid_structure_name": "Invalid structure name.",

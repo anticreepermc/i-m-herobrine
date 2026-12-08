@@ -4,15 +4,10 @@ import com.imherobrine.common.HerobrineAction;
 import com.imherobrine.common.HerobrineClientConfig;
 import com.imherobrine.common.HerobrineStructureBuilder;
 import com.imherobrine.common.HerobrineStructureType;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.level.block.Rotation;
 
 import java.util.function.Consumer;
 
@@ -131,65 +126,41 @@ public final class HerobrineMenuScreen extends Screen {
         var blocks = HerobrineStructureBuilder.previewBlocks(type);
         if (blocks.isEmpty() || minecraft == null) return;
 
-        int minX = Integer.MAX_VALUE;
-        int maxX = Integer.MIN_VALUE;
-        int minY = blocks.stream().mapToInt(HerobrineStructureBuilder.PreviewBlock::y).min().orElse(0);
-        int maxY = blocks.stream().mapToInt(HerobrineStructureBuilder.PreviewBlock::y).max().orElse(0) + 1;
-        int minZ = Integer.MAX_VALUE;
-        int maxZ = Integer.MIN_VALUE;
+        float minX = Float.POSITIVE_INFINITY;
+        float maxX = Float.NEGATIVE_INFINITY;
+        float minY = Float.POSITIVE_INFINITY;
+        float maxY = Float.NEGATIVE_INFINITY;
         for (var block : blocks) {
             var rotated = HerobrineStructureBuilder.rotateOffset(block.x(), block.z(), rotation);
-            minX = Math.min(minX, rotated.x());
-            maxX = Math.max(maxX, rotated.x() + 1);
-            minZ = Math.min(minZ, rotated.z());
-            maxZ = Math.max(maxZ, rotated.z() + 1);
+            float x = (rotated.x() - rotated.z()) * 0.70710677F;
+            float y = (rotated.x() + rotated.z()) * 0.35355338F - block.y() * 0.8660254F;
+            minX = Math.min(minX, x - 0.70710677F);
+            maxX = Math.max(maxX, x + 0.70710677F);
+            minY = Math.min(minY, y - 0.96F);
+            maxY = Math.max(maxY, y + 0.96F);
         }
+        float scale = Math.min((previewWidth - 30.0F) / Math.max(1.0F, (maxX - minX) * 16.0F),
+                (bottom - top - 30.0F) / Math.max(1.0F, (maxY - minY) * 16.0F));
+        scale = Math.min(scale, 1.4F);
+        float centerX = (minX + maxX) * 0.5F;
+        float centerY = (minY + maxY) * 0.5F;
 
-        float centerWorldX = (minX + maxX) * 0.5F;
-        float centerWorldY = (minY + maxY) * 0.5F;
-        float centerWorldZ = (minZ + maxZ) * 0.5F;
-        float yaw = (float) Math.toRadians(45.0D);
-        float pitch = (float) Math.toRadians(30.0D);
-        float cosYaw = (float) Math.cos(yaw);
-        float sinYaw = (float) Math.sin(yaw);
-        float cosPitch = (float) Math.cos(pitch);
-        float sinPitch = (float) Math.sin(pitch);
-        float projectedWidth = 0.0F;
-        float projectedHeight = 0.0F;
-
-        for (int xSide = 0; xSide <= 1; xSide++) for (int ySide = 0; ySide <= 1; ySide++) for (int zSide = 0; zSide <= 1; zSide++) {
-            float x = (xSide == 0 ? minX : maxX) - centerWorldX;
-            float y = (ySide == 0 ? minY : maxY) - centerWorldY;
-            float z = (zSide == 0 ? minZ : maxZ) - centerWorldZ;
-            float rotatedX = x * cosYaw - z * sinYaw;
-            float rotatedZ = x * sinYaw + z * cosYaw;
-            float rotatedY = y * cosPitch - rotatedZ * sinPitch;
-            projectedWidth = Math.max(projectedWidth, Math.abs(rotatedX));
-            projectedHeight = Math.max(projectedHeight, Math.abs(rotatedY));
-        }
-
-        float scale = Math.min((previewWidth - 32.0F) / Math.max(1.0F, projectedWidth * 2.0F),
-                (bottom - top - 30.0F) / Math.max(1.0F, projectedHeight * 2.0F));
-        scale = Math.min(scale, 18.0F);
-
-        PoseStack pose = new PoseStack();
-        pose.translate(center, top + (bottom - top) * 0.56F, 100.0F);
-        pose.scale(scale, -scale, scale);
-        pose.mulPose(Axis.XP.rotationDegrees(30.0F));
-        pose.mulPose(Axis.YP.rotationDegrees(45.0F));
-        pose.translate(-centerWorldX, -centerWorldY, -centerWorldZ);
-
-        MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
-        for (var block : blocks) {
-            pose.pushPose();
-            var rotated = HerobrineStructureBuilder.rotateOffset(block.x(), block.z(), rotation);
-            pose.translate(rotated.x(), block.y(), rotated.z());
-            var state = block.state();
-            for (int turn = 0; turn < Math.floorMod(rotation, 4); turn++) state = state.rotate(Rotation.CLOCKWISE_90);
-            minecraft.getBlockRenderer().renderSingleBlock(state, pose, buffers, 0x00F000F0, OverlayTexture.NO_OVERLAY);
-            pose.popPose();
-        }
-        buffers.endBatch();
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(center, top + (bottom - top) * 0.56F);
+        graphics.pose().scale(scale, scale);
+        blocks.stream()
+                .sorted(java.util.Comparator.comparingDouble(block -> {
+                    var rotated = HerobrineStructureBuilder.rotateOffset(block.x(), block.z(), rotation);
+                    return rotated.x() + rotated.z() - block.y();
+                }))
+                .forEach(block -> {
+                    var rotated = HerobrineStructureBuilder.rotateOffset(block.x(), block.z(), rotation);
+                    float x = (rotated.x() - rotated.z()) * 0.70710677F - centerX;
+                    float y = (rotated.x() + rotated.z()) * 0.35355338F - block.y() * 0.8660254F - centerY;
+                    var stack = block.state().getBlock().asItem().getDefaultInstance();
+                    if (!stack.isEmpty()) graphics.renderItem(stack, Math.round(x * 16.0F - 8.0F), Math.round(y * 16.0F - 8.0F));
+                });
+        graphics.pose().popMatrix();
         graphics.renderOutline(left, top, previewWidth, bottom - top, 0xFF68798D);
     }
 

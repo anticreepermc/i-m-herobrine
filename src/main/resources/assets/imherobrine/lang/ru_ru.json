@@ -52,7 +52,7 @@
   "structure.imherobrine.mine_tunnel": "Шахтный тоннель 2×2 с редстоунными факелами",
   "structure.imherobrine.creepy_signs": "Жуткие таблички",
   "structure.imherobrine.herobrine_totem": "Тотем Херобрина",
-  "message.imherobrine.import_help": "Поместите <имя>.nbt, <имя>.schem или <имя>.litematic в config/imherobrine/structures, затем выполните /imherobrine import <имя>.",
+  "message.imherobrine.import_help": "Поместите <имя>.nbt, <имя>.schem или <имя>.litematic в config/imherobrine/structures. Для поворота сначала выберите его в меню структур и закройте меню, затем выполните /imherobrine import <имя>.",
   "message.imherobrine.structure_out_of_range": "Место для постройки слишком далеко.",
   "message.imherobrine.structure_built": "Построено: {0} (блоков: {1}).",
   "message.imherobrine.invalid_structure_name": "Недопустимое имя структуры.",

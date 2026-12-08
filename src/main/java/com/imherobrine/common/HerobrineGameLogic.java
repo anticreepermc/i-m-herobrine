@@ -108,6 +108,10 @@ public final class HerobrineGameLogic {
         }
     }
 
+    public static int structureRotation(ServerPlayer player) {
+        return STRUCTURE_ROTATIONS.getOrDefault(player.getUUID(), 0);
+    }
+
     public static void onPlayerChangedDimension(ServerPlayer player) {
         syncAbilities(player);
     }
